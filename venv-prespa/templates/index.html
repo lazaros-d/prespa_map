@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Χάρτης Πρεσπών</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <style>
+        body { margin:0; padding:0; font-family: Arial, sans-serif; }
+        h2 { text-align: center; margin: 10px 0; }
+        #map { height: 90vh; width: 100%; }
+    </style>
+</head>
+<body>
+    <h2>Χάρτης Πρεσπών</h2>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Δημιουργία χάρτη
+        const map = L.map('map').setView([{{ center_lat }}, {{ center_lon }}], 12);
+
+        // Tile layer OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: 'Map data © <a href="https://openstreetmap.org">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Δημιουργία FeatureCollection για τα χωριά
+        const villagesGeoJSON = {
+            "type": "FeatureCollection",
+            "features": {{ villages|tojson }}
+        };
+
+        // Προσθήκη πινέζων για κάθε χωριό
+        villagesGeoJSON.features.forEach(f => {
+            const coords = f.geometry.coordinates; // [lon, lat]
+            L.marker([coords[1], coords[0]])       // Leaflet απαιτεί [lat, lon]
+             .addTo(map)
+             .bindPopup(f.properties.name);
+        });
+
+        // Φόρτωση χειροκίνητων δρόμων
+        fetch('/static/prespa_roads.geojson')
+          .then(res => res.json())
+          .then(data => {
+            L.geoJSON(data, {
+              style: { color: 'red', weight: 3 },
+              smoothFactor: 1.0,
+              onEachFeature: (feature, layer) => {
+                  if(feature.properties.name) layer.bindPopup(feature.properties.name);
+              }
+            }).addTo(map);
+          });
+
+        // Προσθήκη νέας πινέζας με click
+        map.on('click', function(e) {
+            const name = prompt("Όνομα για τη νέα πινέζα:");
+            if(name) {
+                L.marker([e.latlng.lat, e.latlng.lng])
+                 .addTo(map)
+                 .bindPopup(name);
+            }
+        });
+    </script>
+</body>
+</html>
